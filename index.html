@@ -235,7 +235,7 @@ window.calificar=async estrellas=>{
 window.ver=async id=>{
   let c=todos.find(x=>x.id===id); if(!c||!esActivo(c))return; modalId=id;
   document.getElementById("fFoto").src=c.foto; document.getElementById("fNombre").innerText=c.nombre;
-  document.getElementById("fCategoria").innerText="☛ "+c.seccion+" ☚";
+  document.getElementById("fCategoria").innerText="☛ "+(c.categoria||c.seccion)+" ☚";
   document.getElementById("fStats").innerText="𓁻 "+(c.clicks||0)+" VISTAS"+(c.destacado?" • 📌 DESTACADO":"");
   document.getElementById("fDesc").innerText=c.desc||"Sin descripción";
   pintarCalificacion(c);
