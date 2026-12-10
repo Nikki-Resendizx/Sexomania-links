@@ -97,15 +97,15 @@ function cargarGaleria(i){let f=i.files[0];if(!f)return;let r=new FileReader();r
 window.preview=u=>{let img=document.getElementById("prev");if(u.length>10){img.src=u;img.style.display="block";img.onerror=()=>img.style.display="none";}};
 function iniciar(){onSnap(col(db,"chats"),snap=>{cache=[];snap.forEach(d=>cache.push({id:d.id,...d.data()}));listar();estadisticas();});}
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
-const CATEGORIAS=[{id:"CANALES ADULTOS",label:"🔞 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"GRUPOS ADULTOS",label:"🔞 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"VENTAS +18",label:"VENTAS +18"},{id:"PUBLICITARIOS",label:"📢 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐏𝐮𝐛𝐥𝐢𝐜𝐢𝐭𝐚𝐫𝐢𝐨𝐬 📢"},{id:"ENTRETENIMIENTO",label:"🍿 (𝐂 & 𝐆) 𝐃𝐞 𝐄𝐧𝐭𝐫𝐞𝐭𝐞𝐧𝐢𝐦𝐢𝐞𝐧𝐭𝐨🍿"},{id:"ARTE",label:"🎨 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐫𝐭𝐞𝐬 🎨"},{id:"VENTA ARTICULOS",label:"VENTA ARTICULOS"},{id:"BOTS",label:"🤖 𝐋𝐨𝐬 𝐌𝐞𝐣𝐨𝐫𝐞𝐬 𝐁𝐎𝐓𝐒 🤖"}];
+const CATEGORIAS=[{id:"cat_canales_adultos",seccion:"CANALES ADULTOS",label:"🔞 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"cat_grupos_adultos",seccion:"GRUPOS ADULTOS",label:"🔞 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"cat_ventas_mas18",seccion:"VENTAS +18",label:"💸 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐕𝐞𝐧𝐭𝐚𝐬 ✚𝟏𝟖 💸"},{id:"cat_publicitarios",seccion:"PUBLICITARIOS",label:"📢 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐏𝐮𝐛𝐥𝐢𝐜𝐢𝐭𝐚𝐫𝐢𝐨𝐬 📢"},{id:"cat_entretenimiento",seccion:"ENTRETENIMIENTO",label:"🍿 𝐂 & 𝐆 𝐃𝐞 𝐄𝐧𝐭𝐫𝐞𝐭𝐞𝐧𝐢𝐦𝐢𝐞𝐧𝐭𝐨🍿"},{id:"cat_arte",seccion:"ARTE",label:"🎨 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐫𝐭𝐞𝐬 🎨"},{id:"cat_venta_articulos",seccion:"VENTA ARTICULOS",label:"💰𝐂 & 𝐆 𝐃𝐞 𝐕𝐞𝐧𝐭𝐚𝐬 𝐃𝐞 𝐀𝐫𝐭𝐢𝐜𝐮𝐥𝐨𝐬💰"},{id:"cat_bots",seccion:"BOTS",label:"🤖 𝐋𝐨𝐬 𝐌𝐞𝐣𝐨𝐫𝐞𝐬 𝐁𝐎𝐓𝐒 🤖"}];
 function itemHTML(c){return `<div class="item"><img src="${esc(c.foto||"")}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid red"><div style="flex:1;margin-left:10px;text-align:left"><b style="font-size:12px;color:#ff6a6a">${esc(c.nombre)}</b><br><span style="font-size:10px;color:silver">👁️ ${c.clicks||0}${c.destacado?" • 📌":""}${c.nuevo?" • 🆕":""}${c.activo===false?" • 🔴 OCULTO":""}</span></div><div style="display:flex;gap:5px"><button class="btn-del" style="background:#222" onclick="editar('${c.id}')">✏️</button><button class="btn-del" style="background:#111" onclick="alternarEstado('${c.id}')">${c.activo===false?"🟢":"🔴"}</button><button class="btn-del" style="background:#552b00" onclick="destacar('${c.id}')">📌</button><button class="btn-del" style="background:red;color:#fff" onclick="borrar('${c.id}')">🗑️</button></div></div>`;}
 window.categoriasAbiertas={};
 const catKey=id=>"cat-"+String(id).replace(/[^a-zA-Z0-9]+/g,"-");
 window.toggleCategoria=id=>{
   if(id==="cat-otras") window.categoriasAbiertas.__OTRAS__=!window.categoriasAbiertas.__OTRAS__;
   else {
-    const cat=CATEGORIAS.find(x=>catKey(x.id)===id);
-    if(cat) window.categoriasAbiertas[cat.id]=!window.categoriasAbiertas[cat.id];
+    const cat=CATEGORIAS.find(x=>catKey(x.seccion)===id);
+    if(cat) window.categoriasAbiertas[cat.seccion]=!window.categoriasAbiertas[cat.seccion];
   }
   listar();
 };
@@ -116,10 +116,10 @@ function listar(){
   if(!arr.length){document.getElementById("lista").innerHTML='<p style="color:#555;font-size:11px">No hay coincidencias</p>';return;}
   let html="";
   CATEGORIAS.forEach(cat=>{
-    const items=arr.filter(c=>c.seccion===cat.id||(cat.id==="VENTAS +18"&&c.seccion==="VENTAS")||(cat.id==="VENTA ARTICULOS"&&c.seccion==="Venta de Articulos"));
+    const items=arr.filter(c=>c.categoriaId===cat.id||c.seccion===cat.seccion||(cat.seccion==="VENTAS +18"&&c.seccion==="VENTAS")||(cat.seccion==="VENTA ARTICULOS"&&c.seccion==="Venta de Articulos"));
     if(!items.length)return;
-    const key=catKey(cat.id);
-    const abierto=window.categoriasAbiertas[cat.id]===true;
+    const key=catKey(cat.seccion);
+    const abierto=window.categoriasAbiertas[cat.seccion]===true;
     html+=`<section class="cat-group">
       <button type="button" class="cat-title" onclick='toggleCategoria(${JSON.stringify(key)})'>
         <span>📁 ${cat.label}</span><span class="cat-count">${items.length} ${abierto?"▲":"▼"}</span>
@@ -127,7 +127,7 @@ function listar(){
       <div id="${key}" style="display:${abierto?"block":"none"}">${items.map(itemHTML).join("")}</div>
     </section>`;
   });
-  const otros=arr.filter(c=>!CATEGORIAS.some(cat=>cat.id===c.seccion));
+  const otros=arr.filter(c=>!CATEGORIAS.some(cat=>cat.seccion===c.seccion||cat.id===c.categoriaId));
   if(otros.length){
     const abierto=window.categoriasAbiertas.__OTRAS__===true;
     html+=`<section class="cat-group">
@@ -140,8 +140,8 @@ function listar(){
   document.getElementById("lista").innerHTML=html||'<p style="color:#555;font-size:11px">No hay coincidencias</p>';
 }
 function estadisticas(){document.getElementById("totalChats").innerText=cache.length;document.getElementById("totalViews").innerText=cache.reduce((n,c)=>n+Number(c.clicks||0),0);document.getElementById("activeChats").innerText=cache.filter(c=>c.activo!==false).length;document.getElementById("featuredChats").innerText=cache.filter(c=>c.destacado===true).length;}
-window.guardar=async()=>{let datos={seccion:document.getElementById("seccion").value,foto:document.getElementById("foto").value.trim(),nombre:document.getElementById("nombre").value.trim(),desc:document.getElementById("desc").value.trim(),link:document.getElementById("link").value.trim(),etiqueta:document.getElementById("etiqueta").value,tags:document.getElementById("tags").value.split(",").map(x=>x.trim()).filter(Boolean),reporte:document.getElementById("reporte").value.trim(),destacado:document.getElementById("destacado").checked,activo:document.getElementById("activo").checked,nuevo:document.getElementById("nuevo").checked,fecha:stamp()};if(!datos.foto||!datos.nombre||!datos.link){alert("Falta foto, nombre y link");return;}try{if(editId)await upd(docu(db,"chats",editId),datos);else{datos.clicks=0;await add(col(db,"chats"),datos);}limpiar();}catch(e){alert("Error: "+e.message);}};
-window.editar=id=>{let c=cache.find(x=>x.id===id);if(!c)return;editId=id;document.getElementById("seccion").value=c.seccion;document.getElementById("foto").value=c.foto||"";preview(c.foto||"");document.getElementById("nombre").value=c.nombre||"";document.getElementById("desc").value=c.desc||"";document.getElementById("link").value=c.link||"";document.getElementById("etiqueta").value=c.etiqueta||"";document.getElementById("tags").value=Array.isArray(c.tags)?c.tags.join(", "):"";document.getElementById("reporte").value=c.reporte||"";document.getElementById("destacado").checked=c.destacado===true;document.getElementById("activo").checked=c.activo!==false;document.getElementById("nuevo").checked=c.nuevo===true;document.getElementById("btnG").innerText="💾 GUARDAR CAMBIOS";document.getElementById("btnC").style.display="block";window.scrollTo({top:0,behavior:"smooth"});};
+window.guardar=async()=>{const selectedCategory=CATEGORIAS.find(cat=>cat.seccion===document.getElementById("seccion").value);let datos={seccion:document.getElementById("seccion").value,categoria:selectedCategory?.label||"",categoriaId:selectedCategory?.id||null,foto:document.getElementById("foto").value.trim(),nombre:document.getElementById("nombre").value.trim(),desc:document.getElementById("desc").value.trim(),link:document.getElementById("link").value.trim(),etiqueta:document.getElementById("etiqueta").value,tags:document.getElementById("tags").value.split(",").map(x=>x.trim()).filter(Boolean),reporte:document.getElementById("reporte").value.trim(),destacado:document.getElementById("destacado").checked,activo:document.getElementById("activo").checked,nuevo:document.getElementById("nuevo").checked,fecha:stamp()};if(!datos.foto||!datos.nombre||!datos.link){alert("Falta foto, nombre y link");return;}try{if(editId)await upd(docu(db,"chats",editId),datos);else{datos.clicks=0;await add(col(db,"chats"),datos);}limpiar();}catch(e){alert("Error: "+e.message);}};
+window.editar=id=>{let c=cache.find(x=>x.id===id);if(!c)return;editId=id;const selectedCategory=CATEGORIAS.find(cat=>cat.id===c.categoriaId)||CATEGORIAS.find(cat=>cat.seccion===c.seccion);document.getElementById("seccion").value=selectedCategory?.seccion||c.seccion;document.getElementById("foto").value=c.foto||"";preview(c.foto||"");document.getElementById("nombre").value=c.nombre||"";document.getElementById("desc").value=c.desc||"";document.getElementById("link").value=c.link||"";document.getElementById("etiqueta").value=c.etiqueta||"";document.getElementById("tags").value=Array.isArray(c.tags)?c.tags.join(", "):"";document.getElementById("reporte").value=c.reporte||"";document.getElementById("destacado").checked=c.destacado===true;document.getElementById("activo").checked=c.activo!==false;document.getElementById("nuevo").checked=c.nuevo===true;document.getElementById("btnG").innerText="💾 GUARDAR CAMBIOS";document.getElementById("btnC").style.display="block";window.scrollTo({top:0,behavior:"smooth"});};
 window.alternarEstado=async id=>{let c=cache.find(x=>x.id===id);if(c)await upd(docu(db,"chats",id),{activo:c.activo===false});};
 window.destacar=async id=>{let c=cache.find(x=>x.id===id);if(c)await upd(docu(db,"chats",id),{destacado:c.destacado!==true});};
 window.borrar=async id=>{if(!confirm("¿Borrar este chat?"))return;await del(docu(db,"chats",id));};
