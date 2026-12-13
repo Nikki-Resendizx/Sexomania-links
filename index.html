@@ -163,7 +163,7 @@ let sec="", todos=[], modalId=null;
 const favKey="sexomania_favoritos";
 const favoritos=()=>JSON.parse(localStorage.getItem(favKey)||"[]");
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
-const urlSegura=(valor,permitirImagen=false)=>{try{const u=new URL(String(valor||""));return (u.protocol==="https:"||u.protocol==="http:")?u.href:"";}catch{return permitirImagen&&/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(String(valor||""))?String(valor):"";}};
+const urlSegura=(valor,permitirImagen=false)=>{const texto=String(valor||'');if(permitirImagen&&/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(texto))return texto;try{const u=new URL(texto);return (u.protocol==='https:'||u.protocol==='http:')?u.href:'';}catch{return '';}};
 const esActivo=c=>c.activo!==false;
 const esNuevo=c=>{if(c.nuevo===true)return true; if(!c.fecha||!c.fecha.toDate)return false; return (Date.now()-c.fecha.toDate().getTime())<604800000;};
 const fechaMs=c=>c.fecha&&c.fecha.toDate?c.fecha.toDate().getTime():0;
