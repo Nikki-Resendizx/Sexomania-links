@@ -3,6 +3,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyC6eyDXaTCPgcb_se9vVP4rfwVkdc0ayn0",
   authDomain: "sexomania-links.firebaseapp.com",
@@ -14,7 +15,9 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 window.db=db; window.col=collection; window.add=addDoc; window.del=deleteDoc; window.docu=doc; window.onSnap=onSnapshot; window.stamp=serverTimestamp; window.upd=updateDoc;
+window.auth=auth; window.signIn=signInWithEmailAndPassword; window.signOutFb=signOut; window.onAuth=onAuthStateChanged;
 </script>
 <style>
 *{box-sizing:border-box}
@@ -47,6 +50,7 @@ input,textarea,select{width:100%;padding:11px;margin:6px 0;border-radius:10px;bo
 <div style="font-size:40px;margin-bottom:8px">🔐</div>
 <h2>ACCESO RESTRINGIDO</h2>
 <p>Panel exclusivo Sexomania</p>
+<input type="email" id="email" class="input-pass" placeholder="correo@ejemplo.com" autocomplete="username" style="margin-bottom:10px;letter-spacing:0">
 <input type="password" id="pass" class="input-pass" placeholder="••••••••" autocomplete="current-password">
 <button class="btn-login" onclick="check()">ENTRAR 🔥</button>
 <div id="error">❌ Contraseña incorrecta</div>
@@ -88,17 +92,60 @@ input,textarea,select{width:100%;padding:11px;margin:6px 0;border-radius:10px;bo
 </div>
 
 <script>
-const CLAVE="sexomania2024";let editId=null,cache=[];
-window.check=function(){let p=document.getElementById("pass").value;if(p===CLAVE){sessionStorage.setItem("sexo_admin","ok");document.getElementById("login").style.display="none";document.getElementById("panel").style.display="block";iniciar();}else{document.getElementById("error").style.display="block";document.getElementById("pass").value="";setTimeout(()=>document.getElementById("error").style.display="none",2000);}}
-window.logout=()=>{sessionStorage.removeItem("sexo_admin");location.reload()};
-if(sessionStorage.getItem("sexo_admin")==="ok"){document.getElementById("login").style.display="none";document.getElementById("panel").style.display="block";setTimeout(iniciar,400);}
+let editId=null,cache=[],panelIniciado=false;
+function mostrarErrorLogin(mensaje){
+  const error=document.getElementById("error");
+  error.textContent=mensaje;
+  error.style.display="block";
+  setTimeout(()=>error.style.display="none",3500);
+}
+window.check=async function(){
+  const email=document.getElementById("email").value.trim();
+  const pass=document.getElementById("pass").value;
+  if(!email||!pass){mostrarErrorLogin("❌ Escribe tu correo y contraseña");return;}
+  try{
+    await signIn(auth,email,pass);
+    document.getElementById("pass").value="";
+  }catch(e){
+    document.getElementById("pass").value="";
+    mostrarErrorLogin("❌ Correo o contraseña incorrectos");
+  }
+};
+window.logout=async()=>{await signOutFb(auth);location.reload();};
+// El script module de Firebase se ejecuta después de este script clásico,
+// por eso el listener se registra al terminar de cargar el documento.
+document.addEventListener("DOMContentLoaded",()=>{
+onAuth(auth,async user=>{
+  if(!user){
+    document.getElementById("login").style.display="flex";
+    document.getElementById("panel").style.display="none";
+    return;
+  }
+  try{
+    const token=await user.getIdTokenResult(true);
+    if(token.claims.admin!==true && user.uid!=="CKFYpmmSJuMssHyDq4yErCPypkX2"){
+      await signOutFb(auth);
+      mostrarErrorLogin("❌ Esta cuenta no tiene permiso de administrador");
+      return;
+    }
+  }catch(e){
+    await signOutFb(auth);
+    mostrarErrorLogin("❌ No se pudo verificar tu permiso");
+    return;
+  }
+  document.getElementById("login").style.display="none";
+  document.getElementById("panel").style.display="block";
+  if(!panelIniciado){panelIniciado=true;iniciar();}
+});
+});
 document.getElementById("pass").addEventListener("keypress",e=>{if(e.key==="Enter")check()});
+document.getElementById("email").addEventListener("keypress",e=>{if(e.key==="Enter")check()});
 function cargarGaleria(i){let f=i.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{document.getElementById("foto").value=e.target.result;preview(e.target.result)};r.readAsDataURL(f);}
 window.preview=u=>{let img=document.getElementById("prev");if(u.length>10){img.src=u;img.style.display="block";img.onerror=()=>img.style.display="none";}};
-function iniciar(){onSnap(col(db,"chats"),snap=>{cache=[];snap.forEach(d=>cache.push({id:d.id,...d.data()}));listar();estadisticas();});}
+function iniciar(){onSnap(col(db,"chats"),snap=>{cache=[];snap.forEach(d=>cache.push({id:d.id,...d.data()}));listar();estadisticas();},e=>alert("No se pudo cargar el panel: "+e.message));}
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 const CATEGORIAS=[{id:"cat_canales_adultos",seccion:"CANALES ADULTOS",label:"🔞 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"cat_grupos_adultos",seccion:"GRUPOS ADULTOS",label:"🔞 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐩𝐨𝐫𝐭𝐞𝐬 𝐗𝐗𝐗 🔞"},{id:"cat_ventas_mas18",seccion:"VENTAS +18",label:"💸 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐕𝐞𝐧𝐭𝐚𝐬 ✚𝟏𝟖 💸"},{id:"cat_publicitarios",seccion:"PUBLICITARIOS",label:"📢 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐏𝐮𝐛𝐥𝐢𝐜𝐢𝐭𝐚𝐫𝐢𝐨𝐬 📢"},{id:"cat_entretenimiento",seccion:"ENTRETENIMIENTO",label:"🍿 𝐂 & 𝐆 𝐃𝐞 𝐄𝐧𝐭𝐫𝐞𝐭𝐞𝐧𝐢𝐦𝐢𝐞𝐧𝐭𝐨🍿"},{id:"cat_arte",seccion:"ARTE",label:"🎨 𝐂𝐚𝐧𝐚𝐥𝐞𝐬 & 𝐆𝐫𝐮𝐩𝐨𝐬 𝐃𝐞 𝐀𝐫𝐭𝐞𝐬 🎨"},{id:"cat_venta_articulos",seccion:"VENTA ARTICULOS",label:"💰𝐂 & 𝐆 𝐃𝐞 𝐕𝐞𝐧𝐭𝐚𝐬 𝐃𝐞 𝐀𝐫𝐭𝐢𝐜𝐮𝐥𝐨𝐬💰"},{id:"cat_bots",seccion:"BOTS",label:"🤖 𝐋𝐨𝐬 𝐌𝐞𝐣𝐨𝐫𝐞𝐬 𝐁𝐎𝐓𝐒 🤖"}];
-function itemHTML(c){return `<div class="item"><img src="${esc(c.foto||"")}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid red"><div style="flex:1;margin-left:10px;text-align:left"><b style="font-size:12px;color:#ff6a6a">${esc(c.nombre)}</b><br><span style="font-size:10px;color:silver">👁️ ${c.clicks||0}${c.destacado?" • 📌":""}${c.nuevo?" • 🆕":""}${c.activo===false?" • 🔴 OCULTO":""}</span></div><div style="display:flex;gap:5px"><button class="btn-del" style="background:#222" onclick="editar('${c.id}')">✏️</button><button class="btn-del" style="background:#111" onclick="alternarEstado('${c.id}')">${c.activo===false?"🟢":"🔴"}</button><button class="btn-del" style="background:#552b00" onclick="destacar('${c.id}')">📌</button><button class="btn-del" style="background:red;color:#fff" onclick="borrar('${c.id}')">🗑️</button></div></div>`;}
+function itemHTML(c){return `<div class="item"><img src="${esc(c.foto||"")}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid red"><div style="flex:1;margin-left:10px;text-align:left"><b style="font-size:12px;color:#ff6a6a">${esc(c.nombre)}</b><br><span style="font-size:10px;color:silver">👁️ ${c.clicks||0}${c.destacado?" • 📌":""}${c.nuevo?" • 🆕":""}${c.activo===false?" • 🔴 OCULTO":""}</span></div><div style="display:flex;gap:5px"><button class="btn-del" style="background:#222" data-action="editar" data-id="${esc(c.id)}">✏️</button><button class="btn-del" style="background:#111" data-action="alternarEstado" data-id="${esc(c.id)}">${c.activo===false?"🟢":"🔴"}</button><button class="btn-del" style="background:#552b00" data-action="destacar" data-id="${esc(c.id)}">📌</button><button class="btn-del" style="background:red;color:#fff" data-action="borrar" data-id="${esc(c.id)}">🗑️</button></div></div>`;}
 window.categoriasAbiertas={};
 const catKey=id=>"cat-"+String(id).replace(/[^a-zA-Z0-9]+/g,"-");
 window.toggleCategoria=id=>{
@@ -140,11 +187,18 @@ function listar(){
   document.getElementById("lista").innerHTML=html||'<p style="color:#555;font-size:11px">No hay coincidencias</p>';
 }
 function estadisticas(){document.getElementById("totalChats").innerText=cache.length;document.getElementById("totalViews").innerText=cache.reduce((n,c)=>n+Number(c.clicks||0),0);document.getElementById("activeChats").innerText=cache.filter(c=>c.activo!==false).length;document.getElementById("featuredChats").innerText=cache.filter(c=>c.destacado===true).length;}
-window.guardar=async()=>{const selectedCategory=CATEGORIAS.find(cat=>cat.seccion===document.getElementById("seccion").value);let datos={seccion:document.getElementById("seccion").value,categoria:selectedCategory?.label||"",categoriaId:selectedCategory?.id||null,foto:document.getElementById("foto").value.trim(),nombre:document.getElementById("nombre").value.trim(),desc:document.getElementById("desc").value.trim(),link:document.getElementById("link").value.trim(),etiqueta:document.getElementById("etiqueta").value,tags:document.getElementById("tags").value.split(",").map(x=>x.trim()).filter(Boolean),reporte:document.getElementById("reporte").value.trim(),destacado:document.getElementById("destacado").checked,activo:document.getElementById("activo").checked,nuevo:document.getElementById("nuevo").checked,fecha:stamp()};if(!datos.foto||!datos.nombre||!datos.link){alert("Falta foto, nombre y link");return;}try{if(editId)await upd(docu(db,"chats",editId),datos);else{datos.clicks=0;await add(col(db,"chats"),datos);}limpiar();}catch(e){alert("Error: "+e.message);}};
+window.guardar=async()=>{const selectedCategory=CATEGORIAS.find(cat=>cat.seccion===document.getElementById("seccion").value);let datos={seccion:document.getElementById("seccion").value,categoria:selectedCategory?.label||"",categoriaId:selectedCategory?.id||null,foto:document.getElementById("foto").value.trim(),nombre:document.getElementById("nombre").value.trim(),desc:document.getElementById("desc").value.trim(),link:document.getElementById("link").value.trim(),etiqueta:document.getElementById("etiqueta").value,tags:document.getElementById("tags").value.split(",").map(x=>x.trim()).filter(Boolean),reporte:document.getElementById("reporte").value.trim(),destacado:document.getElementById("destacado").checked,activo:document.getElementById("activo").checked,nuevo:document.getElementById("nuevo").checked,fecha:stamp()};if(!datos.foto||!datos.nombre||!datos.link){alert("Falta foto, nombre y link");return;}const urlSegura=(valor,permitirImagen=false)=>{try{const u=new URL(valor);return u.protocol==="https:"||u.protocol==="http:";}catch{return permitirImagen&&/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(valor);}};if(!urlSegura(datos.link)||(datos.reporte&&!urlSegura(datos.reporte))||!urlSegura(datos.foto,true)){alert("Usa enlaces http/https válidos");return;}try{if(editId)await upd(docu(db,"chats",editId),datos);else{datos.clicks=0;await add(col(db,"chats"),datos);}limpiar();}catch(e){alert("Error: "+e.message);}};
 window.editar=id=>{let c=cache.find(x=>x.id===id);if(!c)return;editId=id;const selectedCategory=CATEGORIAS.find(cat=>cat.id===c.categoriaId)||CATEGORIAS.find(cat=>cat.seccion===c.seccion);document.getElementById("seccion").value=selectedCategory?.seccion||c.seccion;document.getElementById("foto").value=c.foto||"";preview(c.foto||"");document.getElementById("nombre").value=c.nombre||"";document.getElementById("desc").value=c.desc||"";document.getElementById("link").value=c.link||"";document.getElementById("etiqueta").value=c.etiqueta||"";document.getElementById("tags").value=Array.isArray(c.tags)?c.tags.join(", "):"";document.getElementById("reporte").value=c.reporte||"";document.getElementById("destacado").checked=c.destacado===true;document.getElementById("activo").checked=c.activo!==false;document.getElementById("nuevo").checked=c.nuevo===true;document.getElementById("btnG").innerText="💾 GUARDAR CAMBIOS";document.getElementById("btnC").style.display="block";window.scrollTo({top:0,behavior:"smooth"});};
 window.alternarEstado=async id=>{let c=cache.find(x=>x.id===id);if(c)await upd(docu(db,"chats",id),{activo:c.activo===false});};
 window.destacar=async id=>{let c=cache.find(x=>x.id===id);if(c)await upd(docu(db,"chats",id),{destacado:c.destacado!==true});};
 window.borrar=async id=>{if(!confirm("¿Borrar este chat?"))return;await del(docu(db,"chats",id));};
+document.getElementById("lista").addEventListener("click",e=>{
+  const button=e.target.closest("[data-action]");
+  if(!button)return;
+  const actions={editar:window.editar,alternarEstado:window.alternarEstado,destacar:window.destacar,borrar:window.borrar};
+  const action=actions[button.dataset.action];
+  if(action)action(button.dataset.id);
+});
 window.cancelar=()=>limpiar();
 function limpiar(){editId=null;["foto","nombre","desc","link","tags","reporte"].forEach(id=>document.getElementById(id).value="");document.getElementById("etiqueta").value="";document.getElementById("destacado").checked=false;document.getElementById("activo").checked=true;document.getElementById("nuevo").checked=false;document.getElementById("prev").style.display="none";document.getElementById("btnG").innerText="🔥 PUBLICAR 🔥";document.getElementById("btnC").style.display="none";}
 </script>

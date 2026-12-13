@@ -3,7 +3,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { getFirestore, collection, onSnapshot, doc, updateDoc, increment, runTransaction } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyC6eyDXaTCPgcb_se9vVP4rfwVkdc0ayn0",
   authDomain: "sexomania-links.firebaseapp.com",
@@ -15,7 +15,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-window.db=db; window.col=collection; window.onSnapshot=onSnapshot; window.docu=doc; window.upDoc=updateDoc; window.incr=increment; window.runTx=runTransaction;
+window.db=db; window.col=collection; window.onSnapshot=onSnapshot; window.docu=doc; window.upDoc=updateDoc; window.incr=increment;
 </script>
 <style>
 *{box-sizing:border-box}
@@ -163,6 +163,7 @@ let sec="", todos=[], modalId=null;
 const favKey="sexomania_favoritos";
 const favoritos=()=>JSON.parse(localStorage.getItem(favKey)||"[]");
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
+const urlSegura=(valor,permitirImagen=false)=>{try{const u=new URL(String(valor||""));return (u.protocol==="https:"||u.protocol==="http:")?u.href:"";}catch{return permitirImagen&&/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(String(valor||""))?String(valor):"";}};
 const esActivo=c=>c.activo!==false;
 const esNuevo=c=>{if(c.nuevo===true)return true; if(!c.fecha||!c.fecha.toDate)return false; return (Date.now()-c.fecha.toDate().getTime())<604800000;};
 const fechaMs=c=>c.fecha&&c.fecha.toDate?c.fecha.toDate().getTime():0;
@@ -180,71 +181,45 @@ function render(){
   else if(orden==="favoritos") db.sort((a,b)=>Number(favoritos().includes(b.id))-Number(favoritos().includes(a.id)));
   else db.sort((a,b)=>Number(b.clicks||0)-Number(a.clicks||0));
   const d=document.getElementById("listaCanales");
-  d.innerHTML=db.length?db.map(c=>{const f=favoritos().includes(c.id),b=etiqueta(c)||((esNuevo(c))?"NUEVO":"");return '<div class="item-lista"><button class="item-main" onclick="ver(\''+c.id+'\')"><span>❥ '+esc(c.nombre)+' '+(c.clicks?'• '+c.clicks+'𓁻':'')+(b?'<span class="badge">'+esc(b)+'</span>':'')+'<small>'+esc(c.categoria||c.seccion)+'</small></span></button><button class="item-share" type="button" aria-label="Compartir publicación" onclick="compartir(\''+c.id+'\')">↗</button><button class="fav" style="border:0;border-radius:0" onclick="toggleFav(\''+c.id+'\')">'+(f?"⭐":"☆")+'</button></div>';}).join(""):'<p style="color:#ff5555">Aún no hay canales aquí</p>';
+  d.innerHTML=db.length?db.map(c=>{const f=favoritos().includes(c.id),b=etiqueta(c)||((esNuevo(c))?"NUEVO":"");return '<div class="item-lista"><button class="item-main" data-action="ver" data-id="'+esc(c.id)+'"><span>❥ '+esc(c.nombre)+' '+(c.clicks?'• '+c.clicks+'𓁻':'')+(b?'<span class="badge">'+esc(b)+'</span>':'')+'<small>'+esc(c.categoria||c.seccion)+'</small></span></button><button class="item-share" type="button" aria-label="Compartir publicación" data-action="compartir" data-id="'+esc(c.id)+'">↗</button><button class="fav" style="border:0;border-radius:0" data-action="toggleFav" data-id="'+esc(c.id)+'">'+(f?"⭐":"☆")+'</button></div>';}).join(""):'<p style="color:#ff5555">Aún no hay canales aquí</p>';
 }
+document.getElementById("listaCanales").addEventListener("click",e=>{
+  const button=e.target.closest("[data-action]");
+  if(!button)return;
+  const actions={ver:window.ver,compartir:window.compartir,toggleFav:window.toggleFav};
+  const action=actions[button.dataset.action];
+  if(action)action(button.dataset.id);
+});
 window.toggleFav=id=>{let f=favoritos();f=f.includes(id)?f.filter(x=>x!==id):f.concat(id);localStorage.setItem(favKey,JSON.stringify(f));render();};
 window.compartirCategoriaActual=()=>{const map={"CANALES ADULTOS":["canales_adultos","Canales de Aportes XXX"],"GRUPOS ADULTOS":["grupos_adultos","Grupos de Aportes XXX"],"VENTAS +18":["ventas_mas18","Grupos de Ventas +18"],"PUBLICITARIOS":["publicitarios","Canales y Grupos Publicitarios"],"ENTRETENIMIENTO":["entretenimiento","Entretenimiento"],"ARTE":["arte","Canales y Grupos de Artes"],"VENTA ARTICULOS":["venta_articulos","Ventas de Artículos"],"BOTS":["bots","Bots"]};const item=map[sec];if(item)compartirCategoria(item[0],item[1]);};
 window.compartirCategoria=async(slug,label)=>{const url="https://t.me/SexomaniaLinkbot?startapp=cat_"+encodeURIComponent(slug);try{if(navigator.share){await navigator.share({title:"SEXOMANIA · "+label,text:"Abre esta categoría de SEXOMANIA",url});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("✅ Enlace de categoría copiado");}else{prompt("Copia el enlace de la categoría:",url);}}catch(e){if(e.name!=="AbortError")alert("No se pudo compartir la categoría.");}};
 window.compartir=async id=>{const chat=todos.find(x=>x.id===id);if(!chat)return;const postUrl="https://t.me/Sexomanialinkbot?startapp=c_"+encodeURIComponent(String(id));const text="Mira esta publicación de SEXOMANIA: "+(chat.nombre||"");const shareUrl="https://t.me/share/url?url="+encodeURIComponent(postUrl)+"&text="+encodeURIComponent(text);try{const tg=window.Telegram?.WebApp;if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return;}if(navigator.share){await navigator.share({title:chat.nombre||"SEXOMANIA",text,url:postUrl});return;}window.open(shareUrl,"_blank","noopener,noreferrer");}catch(e){if(e.name!=="AbortError"){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(postUrl);alert("Enlace individual copiado.");}else prompt("Copia el enlace individual:",postUrl);}catch(_){prompt("Copia el enlace individual:",postUrl);}}}};
-function voterId(){
-  const telegramId=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-  if(telegramId)return "tg_"+String(telegramId);
-  let id=localStorage.getItem("sexomania_rating_visitor");
-  if(!id){id="web_"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now());localStorage.setItem("sexomania_rating_visitor",id);}
-  return id;
-}
 function pintarCalificacion(c){
-  const votes=c.ratingVotes||{},mine=Number(votes[voterId()]||0);
-  const count=Number(c.ratingCount||0),total=Number(c.ratingTotal||0),avg=count?total/count:0;
-  document.querySelectorAll(".rating-btn").forEach((b,i)=>{b.classList.toggle("selected",i+1===mine);b.setAttribute("aria-pressed",String(i+1===mine));b.disabled=Boolean(mine);});
-  document.getElementById("ratingSummary").textContent=count?("Promedio: "+avg.toFixed(1)+" ⭐ · "+count+" "+(count===1?"voto":"votos")+(mine?" · Ya votaste: "+mine+"⭐ · Voto bloqueado":"")):"Aún no hay calificaciones";
+  const count=Number(c.ratingCount||0),total=Number(c.ratingTotal||0);
+  const avg=count&&total?total/count:Number(c.estrellas||0);
+  document.querySelectorAll(".rating-btn").forEach(b=>{b.classList.remove("selected");b.removeAttribute("aria-pressed");b.disabled=false;});
+  document.getElementById("ratingSummary").textContent=(count?("Promedio: "+avg.toFixed(1)+" ⭐ · "+count+" "+(count===1?"voto":"votos")+" · "):"")+"Toca una estrella para calificar en el bot";
 }
-window.calificar=async estrellas=>{
-  if(!modalId||![1,2,3,4,5].includes(Number(estrellas)))return;
-  const id=modalId,ref=docu(db,"chats",id),key=voterId();
-  document.querySelectorAll(".rating-btn").forEach(b=>b.disabled=true);
-  try{
-    const outcome=await window.runTx(db,async tx=>{
-      const snap=await tx.get(ref);if(!snap.exists())throw new Error("La publicación ya no existe");
-      const data=snap.data(),votes=data.ratingVotes||{},previous=Number(votes[key]||0);
-      // Un voto por usuario y publicación: si ya existe, no se modifica.
-      if(previous)return {alreadyVoted:true,data};
-      const count=Number(data.ratingCount||0)+1;
-      const total=Number(data.ratingTotal||0)+Number(estrellas);
-      tx.update(ref,{ratingVotes:{...votes,[key]:Number(estrellas)},ratingCount:count,ratingTotal:total});
-      return {alreadyVoted:false};
-    });
-    const actual=todos.find(x=>x.id===id);
-    if(outcome.alreadyVoted){
-      if(actual){Object.assign(actual,outcome.data);pintarCalificacion(actual);}
-      document.getElementById("ratingSummary").textContent="Ya registraste tu voto. No se puede cambiar ni volver a votar.";
-      return;
-    }
-    if(actual){
-      const votes={...(actual.ratingVotes||{})};
-      votes[key]=Number(estrellas);
-      actual.ratingVotes=votes;
-      actual.ratingCount=Number(actual.ratingCount||0)+1;
-      actual.ratingTotal=Number(actual.ratingTotal||0)+Number(estrellas);
-      pintarCalificacion(actual);
-    }
-    document.getElementById("ratingSummary").textContent="¡Voto registrado y bloqueado! Gracias por calificar.";
-  }catch(e){alert("No se pudo guardar tu calificación: "+e.message);}
-  finally{const actual=todos.find(x=>x.id===id);if(modalId===id&&actual)pintarCalificacion(actual);else if(modalId!==id)document.querySelectorAll(".rating-btn").forEach(b=>b.disabled=false);}
+window.calificar=()=>{
+  if(!modalId)return;
+  const url="https://t.me/Sexomanialinkbot?start=c_"+encodeURIComponent(String(modalId));
+  const tg=window.Telegram?.WebApp;
+  if(tg?.openTelegramLink)tg.openTelegramLink(url);
+  else window.open(url,"_blank","noopener,noreferrer");
 };
 window.ver=async id=>{
   let c=todos.find(x=>x.id===id); if(!c||!esActivo(c))return; modalId=id;
-  document.getElementById("fFoto").src=c.foto; document.getElementById("fNombre").innerText=c.nombre;
+  document.getElementById("fFoto").src=urlSegura(c.foto,true); document.getElementById("fNombre").innerText=c.nombre;
   document.getElementById("fCategoria").innerText="☛ "+(c.categoria||c.seccion)+" ☚";
   document.getElementById("fStats").innerText="𓁻 "+(c.clicks||0)+" VISTAS"+(c.destacado?" • 📌 DESTACADO":"");
   document.getElementById("fDesc").innerText=c.desc||"Sin descripción";
   pintarCalificacion(c);
-  let l=document.getElementById("fLink"); l.href=c.link;
-  l.onclick=async()=>{try{await upDoc(docu(db,"chats",id),{clicks:incr(1)})}catch(e){}};
+  let l=document.getElementById("fLink"); const destino=urlSegura(c.link); l.href=destino||"#";
+  l.onclick=async e=>{if(!destino){e.preventDefault();return;}try{await upDoc(docu(db,"chats",id),{clicks:incr(1)})}catch(err){}};
   document.getElementById("modal").style.display="block";
 };
 window.cerrar=()=>{document.getElementById("modal").style.display="none";modalId=null;};
-window.reportar=()=>{let c=todos.find(x=>x.id===modalId);if(c&&c.reporte)window.open(c.reporte,"_blank");else alert("El enlace de reporte no está configurado.");};
+window.reportar=()=>{let c=todos.find(x=>x.id===modalId);const destino=c?urlSegura(c.reporte):"";if(destino)window.open(destino,"_blank","noopener,noreferrer");else alert("El enlace de reporte no está configurado.");};
 let sharedPostOpened=false;
 onSnapshot(col(db,"chats"),snap=>{
   todos=[];snap.forEach(d=>todos.push({id:d.id,...d.data()}));if(sec)render();
@@ -254,5 +229,5 @@ onSnapshot(col(db,"chats"),snap=>{
   if(sharedMatch&&!sharedPostOpened){sharedPostOpened=true;window.Telegram?.WebApp?.ready?.();window.ver(sharedMatch[1]);}
   else if(categoryMatch&&!sharedPostOpened){sharedPostOpened=true;const categoryMap={canales_adultos:"CANALES ADULTOS",grupos_adultos:"GRUPOS ADULTOS",ventas_mas18:"VENTAS +18",publicitarios:"PUBLICITARIOS",entretenimiento:"ENTRETENIMIENTO",arte:"ARTE",venta_articulos:"VENTA ARTICULOS",bots:"BOTS"};const target=categoryMap[categoryMatch[1]];if(target){window.Telegram?.WebApp?.ready?.();window.openSec(target);}}
   if(modalId){let actual=todos.find(x=>x.id===modalId);if(actual){document.getElementById("fStats").innerText="𓁻 "+(actual.clicks||0)+" VISTAS"+(actual.destacado?" • 📌 DESTACADO":"");pintarCalificacion(actual);}}
-});
+},e=>{document.getElementById("listaCanales").textContent="No se pudo cargar el catálogo.";});
 </script></body></html>

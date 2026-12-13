@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && (request.auth.token.admin == true
+          || request.auth.uid == 'CKFYpmmSJuMssHyDq4yErCPypkX2');
+    }
+
+    function isClickIncrement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks'])
+        && request.resource.data.clicks is int
+        && resource.data.get('clicks', 0) is int
+        && request.resource.data.clicks == resource.data.get('clicks', 0) + 1;
+    }
+
+    // Catálogo público de la Mini App.
+    // Lectura pública; escritura completa solo para administradores con
+    // el custom claim admin=true. El cliente público únicamente puede
+    // incrementar el contador de clics de uno en uno.
+    match /chats/{chatId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isClickIncrement();
+    }
+
+    // Votos, usuarios, configuración y cualquier otra colección quedan
+    // cerrados para clientes. El bot usa Firebase Admin SDK, que no pasa
+    // por estas reglas.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
