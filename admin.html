@@ -123,7 +123,7 @@ onAuth(auth,async user=>{
   }
   try{
     const token=await user.getIdTokenResult(true);
-    if(token.claims.admin!==true){
+    if(token.claims.admin!==true && user.uid!=="CKFYpmmSJuMssHyDq4yErCPypkX2"){
       await signOutFb(auth);
       mostrarErrorLogin("❌ Esta cuenta no tiene permiso de administrador");
       return;

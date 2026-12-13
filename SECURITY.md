@@ -10,13 +10,10 @@ servicio.
    **Email/Password**. No habilites registro público desde la app.
 2. En **Authentication > Users**, crea manualmente la cuenta administradora
    con una contraseña nueva y copia su UID.
-3. Con las variables de Firebase Admin ya configuradas en el proyecto del bot,
-   ejecuta:
-
-   ```bash
-   node scripts/set-admin-claim.js <UID>
-   ```
-
+3. El UID administrador ya está incluido en `firestore.rules` y en la
+   comprobación de acceso de `admin.html`. Como alternativa para futuras
+   cuentas, también se acepta el custom claim `admin=true`, asignable con
+   `node scripts/set-admin-claim.js <UID>` desde el proyecto del bot.
 4. Publica esta versión de `admin.html` e inicia sesión para comprobar que
    la cuenta tiene acceso.
 5. Despliega `firestore.rules` desde Firebase Console o con Firebase CLI:
@@ -32,8 +29,8 @@ servicio.
 ## Modelo de permisos
 
 - `chats`: lectura pública para la Mini App.
-- Crear, borrar y editar publicaciones: solo cuentas con el custom claim
-  `admin=true`.
+- Crear, borrar y editar publicaciones: solo el UID administrador incluido
+  en las reglas o cuentas con el custom claim `admin=true`.
 - Cliente público: solo puede cambiar `clicks` a su valor anterior + 1.
 - Calificaciones: se registran desde el bot, que valida al usuario de
   Telegram y escribe con Firebase Admin SDK.
